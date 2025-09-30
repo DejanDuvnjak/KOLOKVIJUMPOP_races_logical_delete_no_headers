@@ -1,0 +1,8 @@
+# Visual Studio fajlovi
+.vs/
+*.user
+*.suo
+
+# Build fajlovi
+bin/
+obj/

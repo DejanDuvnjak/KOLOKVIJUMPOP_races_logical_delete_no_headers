@@ -1,0 +1,107 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using Prodavnica.Repository;
+using Prodavnica.Model;
+using Prodavnica.Service;
+using System.Windows;
+using System.ComponentModel;
+using System.Windows.Controls;
+using System.Windows.Input;
+
+namespace Prodavnica.Windows
+{
+    public partial class MainWindow : Window
+    {
+        private readonly IProizvodService _svc = new ProizvodService();
+        public MainWindow()
+        {
+            InitializeComponent();
+            Refresh();
+            // 👇 ovde dodaj ovaj deo
+            var path = System.IO.Path.GetFullPath(".\\Data");
+            System.IO.Directory.CreateDirectory(path);
+
+            MessageBox.Show(path, "Putanja do Data foldera");
+            System.Diagnostics.Process.Start("explorer.exe", path);
+
+
+        }
+        // Osveži DataGrid iz repozitorijuma
+        private void Refresh() => 
+            DGUsers.ItemsSource = _svc.GetAll().ToList();
+        // Vrati selektovani proizvod iz tabele (ili null)
+        private Proizvod Sel() => DGUsers.SelectedItem as Proizvod;
+        
+
+     
+
+        private void DGUsers_MouseDoubleClick(object sender, MouseButtonEventArgs e) => Edit();
+        private void Edit(object sender, RoutedEventArgs e) => Edit();
+        
+
+
+        private void Edit()
+        {
+            var s = Sel();
+            if (s == null) 
+            {
+
+                MessageBox.Show("Izabri stavku");
+                return; 
+            }
+            var win = new EditProizvodWindow(s);
+            if (win.ShowDialog() == true)
+            
+            {
+                _svc.Update(s);
+                Refresh();  
+            }
+
+             
+        }
+
+        private void Add(object sender, RoutedEventArgs e)
+        {
+            // kod drugih entiteta moze da se prosledi nova instanca klase npr. Ustanova 
+            // pa ce se sve automatski setovati preko databinding-a 
+            var m = new Proizvod();
+            var win = new EditProizvodWindow(m);
+            if (win.ShowDialog() == true)
+            {
+                _svc.Create(m);
+                Refresh();
+            }
+        }
+
+        private void Delete(object sender, RoutedEventArgs e)
+        {
+            var s = Sel();
+            if (s == null)
+            {
+                MessageBox.Show("Izaberi stavku");
+                return; 
+            }
+            if (MessageBox.Show("Logicki obrisati selektovani proizvod?", "Potvrda", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)  
+            {
+                _svc.Delete(s.Id);
+                Refresh();  
+            }
+            }
+        // Sakrij kolonu IsDeleted (i po želji Id) i lepo rasporedi širine
+
+        private void DGUsers_AutoGeneratingColumn(object sender, DataGridAutoGeneratingColumnEventArgs e)
+        {
+            if(e.PropertyName == nameof(Proizvod.IsDeleted))
+            {
+                e.Cancel = true;
+                return;
+            }
+            e.Column.Width = new DataGridLength(1, DataGridLengthUnitType.Star);
+        }
+    }
+
+    }
+
